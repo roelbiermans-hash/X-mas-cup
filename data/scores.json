@@ -4,7 +4,7 @@
     "Dave",
     "Rafke",
     "Wim",
-    "-Jan",
+    "*Jan",
     "Goof"
   ],
   "scores": [
@@ -34,5 +34,5 @@
     ]
   ],
   "tournament": "X-MAS CUP",
-  "updatedAt": "2026-12-23T13:44:01.907Z"
+  "updatedAt": "2026-12-23T13:44:15.022Z"
 }
