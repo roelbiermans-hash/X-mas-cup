@@ -63,26 +63,42 @@ async function syncToGitHub(){
     setSyncStatus("⚠️ Opslaan mislukt: "+error.message);
   }finally{syncing=false}
 }
+let remoteLoadId=0;
 async function loadFromGitHub(){
+  const requestId=++remoteLoadId;
   if(!API_URL.startsWith("https://") || API_URL.includes("VUL-HIER")){
     loadingRemote=false;
     setSyncStatus("⚠️ Centrale opslag nog niet geconfigureerd");
-    return;
+    return false;
   }
+  loadingRemote=true;
   try{
     setSyncStatus("☁️ Centrale scores ophalen…");
-    const response=await fetch(API_URL,{method:"GET",cache:"no-store"});
+    const response=await fetch(API_URL+"?t="+Date.now(),{
+      method:"GET",
+      cache:"no-store",
+      headers:{"Cache-Control":"no-cache"}
+    });
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||"Ophalen mislukt");
-    if(!Array.isArray(data.players)||data.players.length!==6||!Array.isArray(data.scores)||data.scores.length!==6)throw new Error("Ongeldig JSON-bestand");
-    state.players=data.players;
-    state.scores=data.scores;
+    if(!Array.isArray(data.players)||data.players.length!==6||
+       !Array.isArray(data.scores)||data.scores.length!==6||
+       data.scores.some(row=>!Array.isArray(row)||row.length!==2))
+      throw new Error("Ongeldig JSON-bestand");
+    if(requestId!==remoteLoadId)return false;
+    state.players=data.players.slice();
+    state.scores=data.scores.map(row=>row.map(v=>Math.max(0,Math.floor(Number(v)||0))));
     localSave();
     render();
     setSyncStatus("✓ Centrale scores geladen",true);
+    return true;
   }catch(error){
-    setSyncStatus("⚠️ GitHub niet bereikbaar: "+error.message);
-  }finally{loadingRemote=false}
+    if(requestId===remoteLoadId)
+      setSyncStatus("⚠️ GitHub niet bereikbaar: "+error.message);
+    return false;
+  }finally{
+    if(requestId===remoteLoadId)loadingRemote=false;
+  }
 }
 function stats(){return state.players.map((name,i)=>{let pts=0,voor=0,tegen=0;PLAN.forEach((r,j)=>{let [a,b]=r,[x,y]=state.scores[j];if(a.includes(i)){voor+=x;tegen+=y;pts+=x>y?2:x===y?1:0}else if(b.includes(i)){voor+=y;tegen+=x;pts+=y>x?2:x===y?1:0}});return{name,pts,voor,tegen,saldo:voor-tegen}}).sort((a,b)=>b.pts-a.pts||b.saldo-a.saldo||b.voor-a.voor)}
 function render(){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));let root=$("#view");
@@ -106,7 +122,20 @@ for(let k=0;k<arr.length;k++)permute(arr.filter((_,i)=>i!==k),left.concat(arr[k]
 permute(names.map((_,i)=>i));
 let chosen=candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:names.map((_,i)=>i);
 state.players=chosen.map(i=>names[i]);state.scores=Array.from({length:6},()=>[0,0]);save();render();scrollTo({top:0,behavior:"smooth"})})}}
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{state.tab=b.dataset.tab;save();render()}));
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",async()=>{
+  const target=b.dataset.tab;
+  state.tab=target;
+  if(target==="players"){
+    clearTimeout(syncTimer);
+    syncTimer=null;
+    while(syncing) await new Promise(resolve=>setTimeout(resolve,50));
+    await loadFromGitHub();
+    render();
+    return;
+  }
+  save();
+  render();
+}));
 if("serviceWorker"in navigator&&location.protocol!=="file:")
   addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
