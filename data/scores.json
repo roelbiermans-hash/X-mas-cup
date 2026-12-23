@@ -1,1 +1,20 @@
-
+{
+  "tournament": "X-MAS CUP",
+  "players": [
+    "Dave",
+    "Raf",
+    "Wim",
+    "Goof",
+    "Roel",
+    "Jan"
+  ],
+  "scores": [
+    [0, 0],
+    [0, 0],
+    [0, 0],
+    [0, 0],
+    [0, 0],
+    [0, 0]
+  ],
+  "updatedAt": null
+}
