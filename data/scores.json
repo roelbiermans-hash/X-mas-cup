@@ -1,6 +1,6 @@
 {
   "players": [
-    "Jan",
+    "-Jan",
     "Goof",
     "Dave",
     "Rafke",
@@ -34,5 +34,5 @@
     ]
   ],
   "tournament": "X-MAS CUP",
-  "updatedAt": "2026-12-23T13:43:00.457Z"
+  "updatedAt": "2026-12-23T13:43:14.018Z"
 }
