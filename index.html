@@ -107,5 +107,25 @@ permute(names.map((_,i)=>i));
 let chosen=candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:names.map((_,i)=>i);
 state.players=chosen.map(i=>names[i]);state.scores=Array.from({length:6},()=>[0,0]);save();render();scrollTo({top:0,behavior:"smooth"})})}}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{state.tab=b.dataset.tab;save();render()}));
-if("serviceWorker"in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));render();loadFromGitHub();
+if("serviceWorker"in navigator&&location.protocol!=="file:")
+  addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+
+// Bij openen onmiddellijk synchroniseren
+render();
+loadFromGitHub();
+
+// Daarna automatisch elke 3 seconden synchroniseren
+setInterval(async () => {
+
+  // Niet synchroniseren tijdens opslaan of ophalen
+  if (syncing || syncTimer || loadingRemote) return;
+
+  // Niet synchroniseren tijdens het invoeren
+  if (document.activeElement?.matches(".score, .player-input")) {
+    return;
+  }
+
+  await loadFromGitHub();
+
+}, 3000);
 </script></body></html>
