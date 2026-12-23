@@ -27,7 +27,7 @@ const PLAN=[[[0,1],[2,3],[4,5]],[[0,4],[1,5],[2,3]],[[2,4],[3,5],[0,1]],[[0,2],[
 let state={players:DEFAULT.slice(),scores:Array.from({length:6},()=>[0,0]),tab:"ranking"};
 try{let s=JSON.parse(localStorage.getItem("xmas-cup-state"));if(s?.players?.length===6&&s?.scores?.length===6)state={...state,...s}}catch(e){}
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const API_URL = "https//:xmas-cup-api.roel-biermans.workers.dev/api/scores";
+const API_URL = "https://xmas-cup-api.roel-biermans.workers.dev/api/scores";
 let syncTimer=null, syncing=false, loadingRemote=true;
 function setSyncStatus(message, ok=false){
   const el=$("#sync-status");
