@@ -18,7 +18,7 @@
 .players{display:grid;gap:9px}.player-line{display:flex;gap:9px;align-items:center}.num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#31563c;color:#e7c77c;font-size:12px;font-weight:800;flex:none}.player-input{width:100%;min-width:0;background:#294b36;border:1px solid #55775e;border-radius:9px;padding:11px 12px;color:white;font-size:15px;outline:none}
 .action{width:100%;border:0;border-radius:11px;background:#39744b;color:white;font-weight:850;padding:13px;margin-top:14px;font-size:14px}.reset-action{border:1px solid #9a7650;border-radius:9px;background:#4b3328;color:#ffe0ad;font-weight:800;padding:8px 11px;font-size:12px}.scores-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px}.scores-heading .section-title{margin:0}.hint{font-size:11px;color:var(--muted);margin:8px 0 0;text-align:center}.footer{text-align:center;color:#d8c58e;font-size:11px;font-weight:800;letter-spacing:1px;margin:20px 0 4px}
 </style></head><body><main class="app">
-<header class="head"><h1>🎄 X-MAS CUP</h1><div class="sub">PADEL TOERNOOI</div><div class="cup">🏆 CHRISTMAS CUP</div><div class="meta">6 spelers · 1 terrein · 90 minuten</div></header>
+<header class="head"><h1>🎄 X-MAS CUP</h1><div class="sub">PADEL TOERNOOI</div><div class="cup">🏆 CHRISTMAS CUP</div><div class="meta">6 spelers · 1 terrein · 90 minuten</div><div id="sync-status" class="hint" style="margin-top:8px">☁️ Verbinden met centrale scores…</div></header>
 <nav class="tabs"><button class="tab active" data-tab="ranking">Klassement</button><button class="tab" data-tab="scores">Scores</button><button class="tab" data-tab="players">Spelers</button></nav>
 <section id="view"></section><footer class="footer">✦ MERRY CHRISTMAS &amp; GOOD PADEL ✦</footer></main>
 <script>
@@ -27,7 +27,63 @@ const PLAN=[[[0,1],[2,3],[4,5]],[[0,4],[1,5],[2,3]],[[2,4],[3,5],[0,1]],[[0,2],[
 let state={players:DEFAULT.slice(),scores:Array.from({length:6},()=>[0,0]),tab:"ranking"};
 try{let s=JSON.parse(localStorage.getItem("xmas-cup-state"));if(s?.players?.length===6&&s?.scores?.length===6)state={...state,...s}}catch(e){}
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function save(){localStorage.setItem("xmas-cup-state",JSON.stringify(state))}
+const API_URL = "https:xmas-cup-api.roel-biermans.workers.dev/api/scores";
+let syncTimer=null, syncing=false, loadingRemote=true;
+function setSyncStatus(message, ok=false){
+  const el=$("#sync-status");
+  if(el){el.textContent=message;el.style.color=ok?"#9dd5a9":"#e7c77c"}
+}
+function localSave(){
+  localStorage.setItem("xmas-cup-state",JSON.stringify(state));
+}
+function save(){
+  localSave();
+  clearTimeout(syncTimer);
+  if(loadingRemote)return;
+  syncTimer=setTimeout(syncToGitHub,700);
+}
+async function syncToGitHub(){
+  if(!API_URL.startsWith("https://") || API_URL.includes("VUL-HIER")){
+    setSyncStatus("⚠️ Centrale opslag nog niet geconfigureerd");
+    return;
+  }
+  if(syncing){syncTimer=setTimeout(syncToGitHub,1000);return}
+  syncing=true;
+  setSyncStatus("☁️ Scores opslaan in GitHub…");
+  try{
+    const response=await fetch(API_URL,{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({players:state.players,scores:state.scores})
+    });
+    const result=await response.json();
+    if(!response.ok || !result.success)throw new Error(result.error||"Opslaan mislukt");
+    setSyncStatus("✓ Centraal opgeslagen · "+new Date(result.updatedAt).toLocaleTimeString("nl-BE",{hour:"2-digit",minute:"2-digit"}),true);
+  }catch(error){
+    setSyncStatus("⚠️ Opslaan mislukt: "+error.message);
+  }finally{syncing=false}
+}
+async function loadFromGitHub(){
+  if(!API_URL.startsWith("https://") || API_URL.includes("VUL-HIER")){
+    loadingRemote=false;
+    setSyncStatus("⚠️ Centrale opslag nog niet geconfigureerd");
+    return;
+  }
+  try{
+    setSyncStatus("☁️ Centrale scores ophalen…");
+    const response=await fetch(API_URL,{method:"GET",cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Ophalen mislukt");
+    if(!Array.isArray(data.players)||data.players.length!==6||!Array.isArray(data.scores)||data.scores.length!==6)throw new Error("Ongeldig JSON-bestand");
+    state.players=data.players;
+    state.scores=data.scores;
+    localSave();
+    render();
+    setSyncStatus("✓ Centrale scores geladen",true);
+  }catch(error){
+    setSyncStatus("⚠️ GitHub niet bereikbaar: "+error.message);
+  }finally{loadingRemote=false}
+}
 function stats(){return state.players.map((name,i)=>{let pts=0,voor=0,tegen=0;PLAN.forEach((r,j)=>{let [a,b]=r,[x,y]=state.scores[j];if(a.includes(i)){voor+=x;tegen+=y;pts+=x>y?2:x===y?1:0}else if(b.includes(i)){voor+=y;tegen+=x;pts+=y>x?2:x===y?1:0}});return{name,pts,voor,tegen,saldo:voor-tegen}}).sort((a,b)=>b.pts-a.pts||b.saldo-a.saldo||b.voor-a.voor)}
 function render(){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));let root=$("#view");
 if(state.tab==="ranking"){let rows=stats(),best=[...rows].sort((a,b)=>b.saldo-a.saldo||b.voor-a.voor)[0];root.innerHTML=`<div class="panel"><h2 class="section-title">🏆 Klassement</h2><div class="table-head"><span>Speler</span><span>Ptn</span><span>Voor</span><span>Tegen</span><span>Saldo</span></div>${rows.map((s,i)=>`<div class="rank-row"><span class="name">${["🥇 ","🥈 ","🥉 "][i]||""}${esc(s.name)}</span><span class="points">${s.pts}</span><span>${s.voor}</span><span>${s.tegen}</span><span class="${s.saldo>=0?"positive":"negative"}">${s.saldo>0?"+":""}${s.saldo}</span></div>`).join("")}</div><div class="champs"><div class="champ"><small>🏆 Puntenkampioen</small><strong>${esc(rows[0]?.name||"—")}</strong><em>${rows[0]?.pts||0} punten</em></div><div class="champ"><small>🎾 Beste gamesaldo</small><strong>${esc(best?.name||"—")}</strong><em>${best?.saldo>0?"+":""}${best?.saldo||0} saldo</em></div></div>`;
@@ -51,5 +107,5 @@ permute(names.map((_,i)=>i));
 let chosen=candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:names.map((_,i)=>i);
 state.players=chosen.map(i=>names[i]);state.scores=Array.from({length:6},()=>[0,0]);save();render();scrollTo({top:0,behavior:"smooth"})})}}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{state.tab=b.dataset.tab;save();render()}));
-if("serviceWorker"in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));render();
+if("serviceWorker"in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));render();loadFromGitHub();
 </script></body></html>

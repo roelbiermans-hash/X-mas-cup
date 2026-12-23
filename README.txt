@@ -1,28 +1,19 @@
-X-MAS CUP – mobiele webapp
+X-MAS CUP – gedeelde webapp via GitHub JSON + Cloudflare Worker
 
-INHOUD
-- index.html: de volledige interactieve app
-- manifest.webmanifest en iconen: installatie als app op smartphone
-- sw.js: offline ondersteuning na het eerste bezoek
+1. Open index.html en zoek bovenaan in het script:
+   const API_URL = "https://VUL-HIER-JE-WORKER-URL-IN.workers.dev/api/scores";
+2. Vervang dit door jouw echte Worker-URL, bijvoorbeeld:
+   const API_URL = "https://xmas-cup-api.jouwnaam.workers.dev/api/scores";
+3. Bewaar index.html en upload ALLE bestanden uit deze map naar je bestaande hosting.
+4. De Worker moet de variabelen GITHUB_TOKEN (Secret), GITHUB_OWNER,
+   GITHUB_REPO, GITHUB_BRANCH en ALLOWED_ORIGIN bevatten.
+5. De GitHub-repository moet data/scores.json bevatten.
+6. Open de app. De centrale scores worden bij het laden opgehaald.
+   Wijzigingen aan spelers of scores worden automatisch naar GitHub geschreven.
 
-FUNCTIONALITEIT
-- 6 spelers, 1 terrein, 90 minuten en 6 rondes van 15 minuten.
-- Individuele puntentelling: winst 2, gelijkspel 1, verlies 0.
-- Klassement op punten, gamesaldo en games voor.
-- Spelers aanpassen en willekeurig husselen.
-- Bij de shuffle spelen Roel en Jan elk exact één keer samen met Dave.
-  Alle overige duo-combinaties worden willekeurig geloot.
-- Na shuffle blijf je op de spelerspagina.
-- Resetknop bij Wedstrijdscores wist alle scores na bevestiging.
-- Scores worden lokaal op het toestel bewaard.
-
-PUBLICEREN
-1. Pak de ZIP uit.
-2. Upload alle bestanden samen naar https://app.netlify.com/drop
-   (of een andere statische HTTPS-hosting).
-3. Open de verkregen URL op je smartphone.
-4. Op iPhone: open in Safari > Delen > Zet op beginscherm.
-
-OPMERKING
-De scores worden lokaal in de browser bewaard en synchroniseren niet automatisch
-tussen verschillende toestellen.
+Let op:
+- Zet de echte GitHub-token nooit in index.html.
+- Gebruik voor ALLOWED_ORIGIN exact de origin van je website, zonder slash achteraan.
+- Deze basisversie synchroniseert wijzigingen automatisch, maar is bedoeld voor
+  één score-invoerder tegelijk. Gelijktijdige wijzigingen kunnen elkaar overschrijven.
+- Lokale browseropslag blijft als noodkopie bestaan.
