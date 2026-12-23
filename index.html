@@ -76,8 +76,7 @@ async function loadFromGitHub(){
     setSyncStatus("☁️ Centrale scores ophalen…");
     const response=await fetch(API_URL+"?t="+Date.now(),{
       method:"GET",
-      cache:"no-store",
-      headers:{"Cache-Control":"no-cache"}
+      cache:"no-store"
     });
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||"Ophalen mislukt");
