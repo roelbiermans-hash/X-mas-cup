@@ -1,11 +1,11 @@
 {
   "players": [
-    "Jan",
+    "Roel",
     "Dave",
-    "Goof",
-    "Wim",
     "Rafke",
-    "Roel"
+    "Wim",
+    "Goof",
+    "Jan"
   ],
   "scores": [
     [
@@ -34,5 +34,5 @@
     ]
   ],
   "tournament": "X-MAS CUP",
-  "updatedAt": "2026-12-23T15:59:47.761Z"
+  "updatedAt": "2026-12-23T15:59:49.434Z"
 }
